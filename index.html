@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Fluid Path Animator</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/MotionPathPlugin.min.js"></script>
+</head>
+<body>
+  <div id="mainLayout">
+    <div id="controls">
+      <button id="playButton">Play</button>
+      <button id="pauseButton">Pause</button>
+      <button id="resumeButton">Resume</button>
+      <button id="stopButton">Stop</button>
+      <label for="sourceSelect">Select Source:</label>
+      <select id="sourceSelect">
+        <option value="S1">S1</option>
+        <option value="S2">S2</option>
+        <option value="S3">S3</option>
+        <option value="S4">S4</option>
+        <option value="FM">FM</option>
+      </select>
+    </div>
+
+    <svg id="svgContainer" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 758 922"
+      xmlns:xlink="http://www.w3.org/1999/xlink" overflow="hidden">
+      <title>Signata CT-5 Fluid Path Animator</title>
+      <!-- Your SVG content here -->
+
+      <defs>
+        <filter id="dotGlow" x="-50%" y="-50%" width="150%" height="150%">
+          <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+          <feMerge>
+            <feMergeNode in="coloredBlur"/>
+            <feMergeNode in="SourceGraphic"/>
+          </feMerge>
+        </filter>
+        <radialGradient id="dotGradient" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="deepskyblue" />
+          <stop offset="100%" stop-color="blue" />
+        </radialGradient>
+
+        <!-- Define a bolus dot for animating along fluid paths -->
+        <symbol id="bolusDot" viewBox="-20 -10 40 20" preserveAspectRatio="xMidYMid meet">
+          <!-- Elliptical "bolus" shape, tweak as desired -->
+          <ellipse cx="0" cy="0" rx="18" ry="8" fill="currentColor" stroke="currentColor" stroke-width="2"/>
+          <!-- Optional: highlight for a "squeezed" look -->
+          <ellipse cx="-5" cy="-2" rx="6" ry="2.5" fill="#fff" fill-opacity="0.4"/>
+        </symbol>
+
+        <!-- STOPCOCKS
+        Define a perfectly symmetric T‑shape using a <symbol>:
+        ViewBox coordinates: 0,0 → 40,40
+        • Cross‑bar: full width (0–40) by 20px tall (0–8)
+        • Stem:  8px wide by 32px tall, centered (16–24 in X, 8–40 in Y)
+        -->
+        <symbol id="stopcock" viewBox="-45 -45 90 90" preserveAspectRatio="xMidYMid meet">
+          <!-- <path d="M-40,10 h60 v20 h-20 v20 h-20 v-20 h-20 H4 Z" -->
+          <path d="M-40 -10 H-17.3 C-20,-10,-10,-20,-10,-17.3 V-40 H10 
+              V-17.3 C10,-20,20,-10,17.3,-10 H40 V10 H17.3
+              C10,23,-10,23,-17.3,10 H-40  Z"
+              fill="#156082" stroke="#042433" stroke-width="2" stroke-miterlimit="8"/>
+
+          <!-- Circle tester, centered at (0,0) -->
+          <!-- <circle cx="0" cy="0" r="18"
+              stroke="#042433" stroke-width="2"
+              fill="#f5e429" /> -->
+        </symbol>
+
+        <!-- PUMPS
+        Define a 6-tooth gear/lobed element using a <symbol>:
+        ViewBox coordinates: 0,0 → 80,80
+        • Circle: centered at (40,40) with radius ~28
+        • Teeth: 8 lines radiating from the center at angles of 0, 60, 120, 180, 240, and 300 degrees -->
+        <symbol id="gear6" viewBox="0 0 80 80" preserveAspectRatio="xMidYMid meet">
+          <!-- 8-tooth gear/lobed element, centered at (40,40), radius ~28 -->
+          <path transform="matrix(0.4264450371265412, 0, 0, 0.46015599370002747, -203.35148923622796, -130.3850727436702)" 
+              d="M 562.318 290.6 L 580.482 290.6 L 585.604 320.383 A 51.61 51.61 0 0 1 596.441 324.872 
+              L 621.123 307.434 L 633.966 320.277 L 616.528 344.959 A 51.61 51.61 0 0 1 621.017 355.796 
+              L 650.8 360.918 L 650.8 379.082 L 621.017 384.204 A 51.61 51.61 0 0 1 616.528 395.041 
+              L 633.966 419.723 L 621.123 432.566 L 596.441 415.128 A 51.61 51.61 0 0 1 585.604 419.617 
+              L 580.482 449.4 L 562.318 449.4 L 557.196 419.617 A 51.61 51.61 0 0 1 546.359 415.128 
+              L 521.677 432.566 L 508.834 419.723 L 526.272 395.041 A 51.61 51.61 0 0 1 521.783 384.204 
+              L 492 379.082 L 492 360.918 L 521.783 355.796 A 51.61 51.61 0 0 1 526.272 344.959 L 508.834 320.277 
+              L 521.677 307.434 L 546.359 324.872 A 51.61 51.61 0 0 1 557.196 320.383 Z M 571.4 370 
+              A 0 0 0 0 0 571.4 370 A 0 0 0 0 0 571.4 370"   
+              fill="#e53935" stroke="#042433" stroke-width="2"/>
+        </symbol>
+      </defs>
+
+
+      <!-- ====================================== -->
+      <!-- 0) BACKGROUND                         -->
+      <!-- ====================================== -->
+      <rect id="bg" x="0" y="0" width="758" height="922" fill="#ffffff"/>
+
+
+      <!-- ====================================== -->
+      <!-- 1) TUBE SEGMENTS                         -->
+      <!-- ====================================== -->
+      <g id="tubeSegments">
+
+        <!-- ======S1 and S2 to OC1 ===== -->
+        <!-- S1 to TC1 -->
+        <path id="tube_S1_TC1" d="M237 171 V204 H284 V260" stroke="#042433" 
+            stroke-width="2" stroke-miterlimit="8" fill="none" fill-rule="evenodd"/>
+
+        <!--S2 to TC1-->    
+        <path id="tube_S2_TC1" d="M332 171 V260 H284" stroke="#042433" stroke-width="2" 
+            stroke-miterlimit="8" fill="none" fill-rule="evenodd"/>
+
+        <!--TC1 to TC3 - Pump Y_ctr is 340 -->
+        <path id="tube_TC1_TC3" d="M284 260 H227 V310 
+            C205,340,205,340,227,370 V416 H328" stroke="#042433" 
+            stroke-width="2" stroke-miterlimit="8" fill="none" fill-rule="evenodd"/>
+
+        <!--TC3 to OC1-->
+        <path id="tube_TC3_OC1" d="M328 416 V484 H129 V560 H190" stroke="#042433" stroke-width="2" 
+            stroke-miterlimit="8" fill="none" fill-rule="evenodd"/>
+
+        <!-- =====S3 and S4 to TC3 and FC1===== -->
+        <!-- S3 to TC2 -->
+        <path id="tube_S3_TC2" d="M428 171 V260 H533" stroke="#042433" stroke-width="2" 
+            stroke-miterlimit="8" fill="none" fill-rule="evenodd"
+            visibility="visible"/>
+        <!-- S4 to TC2 -->
+        <path id="tube_S4_TC2" d="M523 171 V204 H475 V260" stroke="#042433" stroke-width="2" 
+            stroke-miterlimit="8" fill="none" fill-rule="evenodd"/>
+        <!--TC2 to TC4-->
+        <path id="tube_TC2_TC4" d="M475 260 H533 V310
+            C555,340,555,340,533,370 V416 H427" stroke="#042433" stroke-width="2" 
+            stroke-miterlimit="8" fill="none" fill-rule="evenodd"/>
+
+        <!--TC4 to TC3-->
+        <path id="tube_TC4_TC3" d="M427 416 H328" stroke="#042433" stroke-width="2" 
+            stroke-miterlimit="8" fill="none" fill-rule="evenodd"/>
+        
+        <!--TC4 to FC1-->
+        <path id="tube_TC4_FC1" d="M427 416 V464 H650 " stroke="#042433" stroke-width="2" 
+            stroke-miterlimit="8" fill="none" fill-rule="evenodd"/>
+
+        <!-- Formulation -->    
+        <!--FC1 to FM-->
+        <path id="tube_FC1_FM" d="M650 464 V400 " stroke="#042433" stroke-width="2" 
+            stroke-miterlimit="8" fill="none" fill-rule="evenodd"/>
+        <!--FC1 to FM Top -->
+        <path id="tube_FC1_FM_top" d="M650 320 V300 H700 V464 H650" 
+            stroke="#042433" stroke-width="2" 
+            stroke-miterlimit="8" fill="none" fill-rule="evenodd"/>
+
+        <!--FM to Source Inlet-->
+        <path id="tube_FM_S_inlet" d="M615 400 V425 H570 V100" 
+            stroke="#042433" stroke-width="2" 
+            stroke-miterlimit="8" fill="none" fill-rule="evenodd"/>
+        <!--FM Inlet to S4 -->
+        <path id="tube_FMinlet_S4" d="M570 100 H475 V260" 
+            stroke="#042433" stroke-width="2" 
+            stroke-miterlimit="8" fill="none" fill-rule="evenodd"
+            visibility="visible"/>
+        <!--FM Inlet to S3 -->
+        <path id="tube_FMinlet_S3" d="M570 100 H390 V260 H475" 
+            stroke="#042433" stroke-width="2" 
+            stroke-miterlimit="8" fill="none" fill-rule="evenodd"
+            visibility="visible"/>
+        <!--FM Inlet to S2 -->
+        <path id="tube_FMinlet_S2" d="M570 100 H370 V260 H284" 
+            stroke="#042433" stroke-width="2" 
+            stroke-miterlimit="8" fill="none" fill-rule="evenodd"
+            visibility="visible"/>
+        <!--FM Inlet to S1 -->
+        <path id="tube_FMinlet_S1" d="M570 100 H284 V260" 
+            stroke="#042433" stroke-width="2" 
+            stroke-miterlimit="8" fill="none" fill-rule="evenodd"
+            visibility="visible"/>
+
+        <!-- =====OC Manifold===== -->
+        <!--OC1 to OC2-->
+        <path id="tube_OC1_OC2" d="M190 560 H280" stroke="#042433" stroke-width="2" 
+            stroke-miterlimit="8" fill="none" fill-rule="evenodd"/>
+        <!--OC2 to OC3-->
+        <path id="tube_OC2_OC3" d="M280 560 H370" stroke="#042433" stroke-width="2" 
+            stroke-miterlimit="8" fill="none" fill-rule="evenodd"/>
+        <!--OC3 to OC4-->
+        <path id="tube_OC3_OC4" d="M370 560 H460" stroke="#042433" stroke-width="2" 
+            stroke-miterlimit="8" fill="none" fill-rule="evenodd"/>
+        <!--OC4 to OC5-->
+        <path id="tube_OC4_OC5" d="M460 560 H550" stroke="#042433" stroke-width="2" 
+            stroke-miterlimit="8" fill="none" fill-rule="evenodd"/>
+        <!--OC5 to OC6-->
+        <path id="tube_OC5_OC6" d="M550 560 H670" stroke="#042433" stroke-width="2" 
+            stroke-miterlimit="8" fill="none" fill-rule="evenodd"/>
+        
+        <!--OC1 to O5-->
+        <path id="tube_OC1_O5" d="M190 560 V700" stroke="#042433" stroke-width="2" 
+            stroke-miterlimit="8" fill="none" fill-rule="evenodd"/>
+        <!--OC2 to O4-->
+        <path id="tube_OC2_O4" d="M280 560 V700" stroke="#042433" stroke-width="2" 
+            stroke-miterlimit="8" fill="none" fill-rule="evenodd"/>
+        <!--OC3 to O3-->
+        <path id="tube_OC3_O3" d="M370 560 V700" stroke="#042433" stroke-width="2" 
+            stroke-miterlimit="8" fill="none" fill-rule="evenodd"/>
+        <!--OC4 to O2-->
+        <path id="tube_OC4_O2" d="M460 560 V700" stroke="#042433" stroke-width="2" 
+            stroke-miterlimit="8" fill="none" fill-rule="evenodd"/>
+        <!--OC5 to O1-->
+        <path id="tube_OC5_O1" d="M550 560 V700" stroke="#042433" stroke-width="2" 
+            stroke-miterlimit="8" fill="none" fill-rule="evenodd"/>
+
+        <!-- OC6 to AMB via P3 (Y_ctr 660)-->
+        <path id="tube_OC6_AMB_P3" d="M670 560 V630 
+            C692,660,692,660,670,690 V730" stroke="#042433" 
+            stroke-width="2" stroke-miterlimit="8" fill="none" fill-rule="evenodd"/>
+        
+        <!-- OC6 to AMB (Priming)-->
+        <path id="tube_OC6_AMB_Prime" d="M670 560 V500 H720 V680
+            L690 710 V730" stroke="#042433" 
+            stroke-width="2" stroke-miterlimit="8" fill="none" fill-rule="evenodd"/>
+
+      </g>
+
+      <!-- ====================================== -->
+      <!-- 3) STOPCOCKS                       -->
+      <!-- ====================================== -->
+      <g id="stopcocks">
+          <!-- LARGE TESTER T -->
+          <!-- <use xlink:href="#stopcock"
+              x="300" y="600"
+              width="300" height="300"
+              transform="rotate(0 300 600)" /> -->
+
+          <!-- TC STOPCOCKS -->
+              <!-- TC1 Stopcock - Center (284,260)-->
+              <use id="stopcock_TC1" xlink:href="#stopcock"
+                  x="244" y="220"
+                  width="80" height="80"
+                  transform="rotate(0 284 260)" />
+              <text fill="#FFFFFF" font-family="Aptos,Aptos_MSFontService,sans-serif" 
+                  font-weight="400" font-size="14" transform="matrix(1 0 0 1 271 265)">TC1</text>
+
+              <!-- TC2 Stopcock - Center (475,260)-->
+              <use id="stopcock_TC2" xlink:href="#stopcock"
+                  x="435" y="220"
+                  width="80" height="80"
+                  transform="rotate(0 475 260)" />
+              <text fill="#FFFFFF" font-family="Aptos,Aptos_MSFontService,sans-serif" 
+                  font-weight="400" font-size="14" transform="matrix(1 0 0 1 462 265)">TC2</text>
+
+              <!-- TC3 Stopcock - Center (328,416)-->
+              <use id="stopcock_TC3" xlink:href="#stopcock"
+                  x="288" y="376"
+                  width="80" height="80"
+                  transform="rotate(180 328 416)" />
+              <text fill="#FFFFFF" font-family="Aptos,Aptos_MSFontService,sans-serif" 
+                  font-weight="400" font-size="14" transform="matrix(1 0 0 1 315 422)">TC3</text>
+
+              <!-- TC4 Stopcock - Center (427,416)-->
+              <use id="stopcock_TC4" xlink:href="#stopcock"
+                  x="387" y="376"
+                  width="80" height="80"
+                  transform="rotate(180 427 416)" />
+              <text fill="#FFFFFF" font-family="Aptos,Aptos_MSFontService,sans-serif" 
+                  font-weight="400" font-size="14" transform="matrix(1 0 0 1 414 422)">TC4</text>
+
+          <!-- FC STOPCOCK -->
+              <!-- FC1 Stopcock - Center (610,484)-->
+              <use id="stopcock_FC1" xlink:href="#stopcock"
+                  x="610" y="424"
+                  width="80" height="80"
+                  transform="rotate(0 610 484)" />
+              <text fill="#FFFFFF" font-family="Aptos,Aptos_MSFontService,sans-serif" 
+                  font-weight="400" font-size="14" transform="matrix(1 0 0 1 637 469)">FC1</text>
+
+          
+          <!-- OC STOPCOCKS -->
+              <!-- OC1 Stopcock - Center (190,560)-->
+              <use id="stopcock_OC1" xlink:href="#stopcock"
+                  x="150" y="520"
+                  width="80" height="80"
+                  transform="rotate(180 190 560)" />
+              <text fill="#FFFFFF" font-family="Aptos,Aptos_MSFontService,sans-serif" 
+                  font-weight="400" font-size="14" transform="matrix(1 0 0 1 175 565)">OC1</text>
+
+            <!-- OC2 Stopcock - Center (280,560)-->
+              <use id="stopcock_OC2" xlink:href="#stopcock"
+                  x="240" y="520"
+                  width="80" height="80"
+                  transform="rotate(180 280 560)" />
+              <text fill="#FFFFFF" font-family="Aptos,Aptos_MSFontService,sans-serif" 
+                  font-weight="400" font-size="14" transform="matrix(1 0 0 1 265 565)">OC2</text>
+
+              <!-- OC3 Stopcock - Center (370,560)-->
+              <use id="stopcock_OC3" xlink:href="#stopcock"
+                  x="330" y="520"
+                  width="80" height="80"
+                  transform="rotate(180 370 560)" />
+              <text fill="#FFFFFF" font-family="Aptos,Aptos_MSFontService,sans-serif" 
+                  font-weight="400" font-size="14" transform="matrix(1 0 0 1 355 565)">OC3</text>
+                  
+              <!-- OC4 Stopcock - Center (460,560)-->
+              <use id="stopcock_OC4" xlink:href="#stopcock"
+                  x="420" y="520"
+                  width="80" height="80"
+                  transform="rotate(180 460 560)" />
+              <text fill="#FFFFFF" font-family="Aptos,Aptos_MSFontService,sans-serif" 
+                  font-weight="400" font-size="14" transform="matrix(1 0 0 1 445 565)">OC4</text>
+                  
+              <!-- OC5 Stopcock - Center (550,560)-->
+              <use id="stopcock_OC5" xlink:href="#stopcock"
+                  x="510" y="520"
+                  width="80" height="80"
+                  transform="rotate(180 550 560)" />
+              <text fill="#FFFFFF" font-family="Aptos,Aptos_MSFontService,sans-serif" 
+                  font-weight="400" font-size="14" transform="matrix(1 0 0 1 535 565)">OC5</text>
+              
+              <!-- OC6 Stopcock - Center (670,560)-->
+              <use id="stopcock_OC6" xlink:href="#stopcock"
+                  x="630" y="520"
+                  width="80" height="80"
+                  transform="rotate(270 670 560)" />
+              <text fill="#FFFFFF" font-family="Aptos,Aptos_MSFontService,sans-serif" 
+                  font-weight="400" font-size="14" transform="matrix(1 0 0 1 655 565)">OC6</text>
+      </g>
+
+      <!-- ====================================== -->
+      <!-- 4) SOURCES                         -->
+      <!-- ====================================== -->
+      <g id="sources">
+          <!--S1-->
+          <rect x="212" y="130" width="50" height="40" stroke="#042433" stroke-width="2" 
+              stroke-miterlimit="8" fill="#196B24"/>
+          <text fill="#FFFFFF" font-family="Aptos,Aptos_MSFontService,sans-serif" 
+              font-weight="400" font-size="24" transform="matrix(1 0 0 1 222 158)">S1</text>
+          
+          <!--S2-->
+          <rect x="307" y="130" width="50" height="40" stroke="#042433" stroke-width="2" stroke-miterlimit="8" fill="#196B24"/>
+          <text fill="#FFFFFF" font-family="Aptos,Aptos_MSFontService,sans-serif" 
+              font-weight="400" font-size="24" transform="matrix(1 0 0 1 317 158)">S2</text>
+          
+          <!--S3-->    
+          <rect x="403" y="130" width="50" height="40" stroke="#042433" stroke-width="2" 
+              stroke-miterlimit="8" fill="#196B24"/>
+          <text fill="#FFFFFF" font-family="Aptos,Aptos_MSFontService,sans-serif" 
+              font-weight="400" font-size="24" transform="matrix(1 0 0 1 413 158)">S3</text>
+          
+          <!--S4-->
+          <rect x="498" y="130" width="50" height="40" stroke="#042433" stroke-width="2" 
+              stroke-miterlimit="8" fill="#196B24"/>
+          <text fill="#FFFFFF" font-family="Aptos,Aptos_MSFontService,sans-serif" 
+              font-weight="400" font-size="24" transform="matrix(1 0 0 1 508 158)">S4</text>
+
+      </g>
+
+      <!-- ====================================== -->
+      <!-- 5) PUMPS                            -->
+      <!-- ====================================== -->
+      <g id="pump1">
+          <!--Pump 1 -->
+          <use xlink:href="#gear6"
+              x="200" y="300"
+              width="80" height="80"
+              transform="rotate(0 284 260)" />
+      </g>
+      <text fill="#FFFFFF" font-family="Aptos,Aptos_MSFontService,sans-serif" 
+              font-weight="400" font-size="24" transform="matrix(1 0 0 1 225 349)">P1</text>
+      <g id="pump2">
+          <!--Pump 2 -->
+          <use xlink:href="#gear6"
+              x="479" y="300"
+              width="80" height="80"
+              transform="rotate(0 284 260)" />
+      </g>
+      <text fill="#FFFFFF" font-family="Aptos,Aptos_MSFontService,sans-serif" 
+          font-weight="400" font-size="24" transform="matrix(1 0 0 1 505 349)">P2</text>
+      <g id="pump3">
+          <!--Pump 3 -->
+          <use xlink:href="#gear6"
+              x="619" y="620"
+              width="80" height="80"
+              transform="rotate(0 284 260)" />
+      </g>
+      <text fill="#FFFFFF" font-family="Aptos,Aptos_MSFontService,sans-serif" 
+          font-weight="400" font-size="24" transform="matrix(1 0 0 1 645 669)">P3</text>
+
+      <!-- ====================================== -->
+      <!-- 6) OUTPUTS                         -->
+      <!-- ====================================== -->
+      <g id="outputs">
+          <!--O5-->
+          <rect x="170" y="700" width="40" height="80" stroke="#042433" stroke-width="2" 
+              stroke-miterlimit="8" fill="#E97132"/>
+          <text fill="#FFFFFF" font-family="Aptos,Aptos_MSFontService,sans-serif" 
+              font-weight="400" font-size="24" transform="matrix(1 0 0 1 174 749)">O5</text>
+          <!--O4-->
+          <rect x="260" y="700" width="40" height="80" stroke="#042433" stroke-width="2" 
+              stroke-miterlimit="8" fill="#E97132"/>
+          <text fill="#FFFFFF" font-family="Aptos,Aptos_MSFontService,sans-serif" 
+              font-weight="400" font-size="24" transform="matrix(1 0 0 1 264 749)">O4</text>
+          <!--O3-->
+          <rect x="350" y="700" width="40" height="80" stroke="#042433" stroke-width="2" 
+              stroke-miterlimit="8" fill="#E97132"/>
+          <text fill="#FFFFFF" font-family="Aptos,Aptos_MSFontService,sans-serif" 
+              font-weight="400" font-size="24" transform="matrix(1 0 0 1 354 749)">O3</text>
+          <!--O2-->
+          <rect x="440" y="700" width="40" height="80" stroke="#042433" stroke-width="2" 
+              stroke-miterlimit="8" fill="#E97132"/>
+          <text fill="#FFFFFF" font-family="Aptos,Aptos_MSFontService,sans-serif" 
+              font-weight="400" font-size="24" transform="matrix(1 0 0 1 444 749)">O2</text>
+          <!--O1-->
+          <rect x="530" y="700" width="40" height="80" stroke="#042433" stroke-width="2" 
+              stroke-miterlimit="8" fill="#E97132"/>
+          <text fill="#FFFFFF" font-family="Aptos,Aptos_MSFontService,sans-serif" 
+              font-weight="400" font-size="24" transform="matrix(1 0 0 1 534 749)">O1</text>
+      </g>
+
+      <!-- ====================================== -->
+      <!-- 7) FORMULATION MODULE & AIR MGMT BAG   -->
+      <!-- ====================================== -->
+      <g id="formAndAMB">
+
+          <!-- Formulation Module -->
+          <path id="FM" d="M590 400 610,320 H660 L680 400 Z" stroke="#042433" stroke-width="2" 
+              stroke-miterlimit="8" fill="#78206E" fill-rule="evenodd"/>
+          <text fill="#FFFFFF" font-family="Aptos,Aptos_MSFontService,sans-serif" 
+              font-weight="400" font-size="24" transform="matrix(1 0 0 1 617 372)">FM</text>
+
+          <!-- Air Management Bag -->
+          <path d="M660 730 H700 L720 750 V830 H640 V750 Z" stroke="#042433" 
+              stroke-width="2" stroke-miterlimit="8" fill="#A6CAEC" fill-rule="evenodd"/>
+          <text fill="#FFFFFF" font-family="Aptos,Aptos_MSFontService,sans-serif" 
+              font-weight="400" font-size="24" transform="translate(654 790)">AMB</text>
+          
+      </g>
+
+
+
+
+    </svg>
+  </div>
+  <script src="main.js"></script>
+</body>
+</html>
