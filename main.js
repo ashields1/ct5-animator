@@ -71,27 +71,47 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Map each source to its path array
   const sourcePaths = {
-    S1: [
+    S1_fill: [
       "#tube_S1_TC1", "#tube_TC1_TC3", "#tube_TC3_OC1",
       "#tube_OC1_OC2", "#tube_OC2_OC3", "#tube_OC3_OC4",
       "#tube_OC4_OC5", "#tube_OC5_O1"
     ],
-    S2: [
+    S2_fill: [
       "#tube_S2_TC1", "#tube_TC1_TC3", "#tube_TC3_OC1",
       "#tube_OC1_OC2", "#tube_OC2_OC3", "#tube_OC3_OC4",
       "#tube_OC4_OC5", "#tube_OC5_O1"
     ],
-    S3: [
+    S3_fill: [
       "#tube_S3_TC2", "#tube_TC2_TC4", "#tube_TC4_TC3", "#tube_TC3_OC1",
       "#tube_OC1_OC2", "#tube_OC2_OC3", "#tube_OC3_OC4",
       "#tube_OC4_OC5", "#tube_OC5_O1"
     ],
-    S4: [
+    S4_fill: [
       "#tube_S4_TC2", "#tube_TC2_TC4", "#tube_TC4_TC3", "#tube_TC3_OC1",
       "#tube_OC1_OC2", "#tube_OC2_OC3", "#tube_OC3_OC4",
       "#tube_OC4_OC5", "#tube_OC5_O1"
     ],
-    FM: [
+    S1_form: [
+      "#tube_S1_TC1", "#tube_TC1_TC3", "#tube_TC3_TC4",
+      "#tube_TC4_FC1", "#tube_FC1_FM"
+    ],
+    S2_form: [
+      "#tube_S2_TC1", "#tube_TC1_TC3", "#tube_TC3_TC4", 
+      "#tube_TC4_FC1", "#tube_FC1_FM"
+    ],
+    S3_form: [
+      "#tube_S3_TC2", "#tube_TC2_TC4", "#tube_TC4_FC1", "#tube_FC1_FM"   
+    ],
+    S4_form: [
+      "#tube_S4_TC2", "#tube_TC2_TC4",  "#tube_TC4_FC1", "#tube_FC1_FM"
+    ],
+    FM_P1: [
+      "#tube_FM_S_inlet",
+       "#tube_FMinlet_S2", "#tube_TC1_TC3", "#tube_TC3_OC1",
+       "#tube_OC1_OC2", "#tube_OC2_OC3", "#tube_OC3_OC4",
+       "#tube_OC4_OC5", "#tube_OC5_O1"
+    ],
+    FM_P2: [
       "#tube_FM_S_inlet",
        "#tube_FMinlet_S3", "#tube_TC2_TC4", 
        "#tube_TC4_TC3", "#tube_TC3_OC1",
@@ -117,26 +137,62 @@ const stopcockDefaults = {
 
   // Define stopcock orientations for each source
   const stopcockOrientations = {
-    S1: {
+    S1_fill: {
       stopcock_TC1: 270, stopcock_TC2: 0, stopcock_TC3: 90, stopcock_TC4: 0,
       stopcock_FC1: 0,
       stopcock_OC1: 180, stopcock_OC2: 180, stopcock_OC3: 180, stopcock_OC4: 180,
       stopcock_OC5: 90, stopcock_OC6: 0
     },
-    S2: {
+    S2_fill: {
       stopcock_TC1: 180, stopcock_TC2: 0, stopcock_TC3: 90, stopcock_TC4: 0,
       stopcock_FC1: 0,
       stopcock_OC1: 180, stopcock_OC2: 180, stopcock_OC3: 180, stopcock_OC4: 180,
       stopcock_OC5: 90, stopcock_OC6: 0
     },
-    S3: {
+    S3_fill: {
       stopcock_TC1: 0, stopcock_TC2: 180, stopcock_TC3: 270, stopcock_TC4: 180,
       stopcock_FC1: 0,
       stopcock_OC1: 180, stopcock_OC2: 180, stopcock_OC3: 180, stopcock_OC4: 180,
       stopcock_OC5: 90, stopcock_OC6: 0
     },
-    S4: {
+    S4_fill: {
       stopcock_TC1: 0, stopcock_TC2: 90, stopcock_TC3: 270, stopcock_TC4: 180,
+      stopcock_FC1: 0,
+      stopcock_OC1: 180, stopcock_OC2: 180, stopcock_OC3: 180, stopcock_OC4: 180,
+      stopcock_OC5: 90, stopcock_OC6: 0
+    }, 
+    S1_form: {
+      stopcock_TC1: 270, stopcock_TC2: 0, stopcock_TC3: 180, stopcock_TC4: 90,
+      stopcock_FC1: 270,
+      stopcock_OC1: 0, stopcock_OC2: 0, stopcock_OC3: 0, stopcock_OC4: 0,
+      stopcock_OC5: 0, stopcock_OC6: 0
+    },
+    S2_form: {
+      stopcock_TC1: 180, stopcock_TC2: 0, stopcock_TC3: 180, stopcock_TC4: 90,
+      stopcock_FC1: 270,
+      stopcock_OC1: 0, stopcock_OC2: 0, stopcock_OC3: 0, stopcock_OC4: 0,
+      stopcock_OC5: 0, stopcock_OC6: 0
+    },
+    S3_form: {
+      stopcock_TC1: 0, stopcock_TC2: 180, stopcock_TC3: 0, stopcock_TC4: 270,
+      stopcock_FC1: 270,
+      stopcock_OC1: 0, stopcock_OC2: 0, stopcock_OC3: 0, stopcock_OC4: 0,
+      stopcock_OC5: 0, stopcock_OC6: 0
+    },
+    S4_form: {
+      stopcock_TC1: 0, stopcock_TC2: 90, stopcock_TC3: 0, stopcock_TC4: 270,
+      stopcock_FC1: 270,
+      stopcock_OC1: 0, stopcock_OC2: 0, stopcock_OC3: 0, stopcock_OC4: 0,
+      stopcock_OC5: 0, stopcock_OC6: 0
+    }, 
+    FM_P1: {
+      stopcock_TC1: 180, stopcock_TC2: 0, stopcock_TC3: 90, stopcock_TC4: 0,
+      stopcock_FC1: 0,
+      stopcock_OC1: 180, stopcock_OC2: 180, stopcock_OC3: 180, stopcock_OC4: 180,
+      stopcock_OC5: 90, stopcock_OC6: 0
+    },
+    FM_P2: {
+      stopcock_TC1: 0, stopcock_TC2: 180, stopcock_TC3: 270, stopcock_TC4: 180,
       stopcock_FC1: 0,
       stopcock_OC1: 180, stopcock_OC2: 180, stopcock_OC3: 180, stopcock_OC4: 180,
       stopcock_OC5: 90, stopcock_OC6: 0
@@ -238,7 +294,9 @@ const stopcockDefaults = {
     gsap.killTweensOf("#pump1");
     gsap.killTweensOf("#pump2");
 
-    if (selectedSource === "S1" || selectedSource === "S2") {
+    if (selectedSource === "S1_fill" || selectedSource === "S2_fill" || 
+      selectedSource === "S1_form" || selectedSource === "S2_form" ||
+      selectedSource === "FM_P1") {
       // Pump 1 rotates counter-clockwise
       gsap.to("#pump1", {
         rotate: "-=360",
@@ -247,7 +305,9 @@ const stopcockDefaults = {
         ease: "linear",
         duration: 1.2
       });
-    } else if (selectedSource === "S3" || selectedSource === "S4") {
+    } else if (selectedSource === "S3_fill" || selectedSource === "S4_fill" ||
+      selectedSource === "S3_form" || selectedSource === "S4_form" ||
+      selectedSource === "FM_P2") {
       // Pump 2 rotates clockwise
       gsap.to("#pump2", {
         rotate: "+=360",
@@ -294,46 +354,16 @@ const stopcockDefaults = {
     // ---- END STOPCOCK ANIMATIONS
 
 
-
-    // const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-    // dot.setAttribute("id", "animDot");
-    // dot.setAttribute("r", "5");
-    // dot.setAttribute("fill", "deepskyblue");
-    // dot.setAttribute("filter", "url(#dotGlow)");
-    // dot.setAttribute("fill", "url(#dotGradient)");
-    // dot.removeAttribute("transform");
-    // dot.style.transform = "none";
-    // gsap.set(dot, { x: 0, y: 0, clearProps: "transform" });
-    // svg.appendChild(dot);
-
-    // Place dot at start of first path
-    // const firstPath = svg.querySelector(activePath[0]);
-    // if (firstPath) {
-    //   const startPoint = firstPath.getPointAtLength(0);
-    //   dot.setAttribute("cx", startPoint.x);
-    //   dot.setAttribute("cy", startPoint.y);
-    // }
-
     const totalLength = activePath.reduce((sum, pathId) => {
       const pathElem = svg.querySelector(pathId);
       return pathElem ? sum + pathElem.getTotalLength() : sum;
     }, 0);
 
-    // after you’ve computed totalLength and have your activePath[]…
-
+    
+    // Set up info and function to create a dot element to animate along fluid paths
     const numDots = 10;
     const totalDuration = 3;  // seconds for one dot to go end→end
     const dots = [];
-
-    // // Helper: create one dot and return it
-    // function makeDot() {
-    //   const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-    //   dot.setAttribute("class", "animDot");
-    //   dot.setAttribute("r", 5);
-    //   dot.setAttribute("fill", "url(#dotGradient)");
-    //   dot.setAttribute("filter", "url(#dotGlow)");
-    //   return dot;
-    // }
 
     function makeBolusDot(pathColor = "#00BFFF") {
       const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
